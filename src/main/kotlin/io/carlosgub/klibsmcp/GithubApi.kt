@@ -8,12 +8,19 @@ import io.ktor.client.request.parameter
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// Extension function to search GitHub repositories tagged as Kotlin Multiplatform libraries
+// Extension function to search GitHub repositories tagged as Kotlin Multiplatform libraries.
+//
+// Deliberately does NOT filter on a fixed `topic:kotlin-multiplatform` qualifier: real KMP
+// libraries tag themselves inconsistently (AAY-chart uses "kmp" + "multiplatform" as separate
+// topics; HDCharts uses neither, only "compose-multiplatform"). A fixed topic filter silently
+// excludes exactly the popular, well-tagged-differently libraries you'd most want to find.
+// Biasing the free-text query toward "kotlin multiplatform" and searching name/description/
+// topics together is noisier but doesn't miss real candidates.
 suspend fun HttpClient.searchKmpRepositories(query: String, minStars: Int): Result<List<GithubRepo>> = runCatching {
     val response = get("https://api.github.com/search/repositories") {
         header("Accept", "application/vnd.github+json")
         header("User-Agent", "klibs-mcp/0.1.0")
-        parameter("q", "$query topic:kotlin-multiplatform")
+        parameter("q", "$query kotlin multiplatform in:name,description,topics")
         parameter("sort", "stars")
         parameter("order", "desc")
         parameter("per_page", 8)
